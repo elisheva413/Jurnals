@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal for the Practicum</title>
+<link rel="icon" href="images/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #fdf8f0; --card: #fff; --border: #2d2d2d;
+  --accent: #f4a261; --text: #2d2d2d; --muted: #999;
+  --shadow: #2d2d2d; --input-bg: #fdf8f0;
+}
+body.dark {
+  --bg: #1a1a2e; --card: #16213e; --border: #e0e0e0;
+  --accent: #f4a261; --text: #f0f0f0; --muted: #aaa;
+  --shadow: #000; --input-bg: #0f3460;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+/* ── Header ── */
+header {
+  background: var(--card); border-bottom: 3px solid var(--border);
+  padding: 22px 20px 18px; text-align: center; position: relative; overflow: hidden;
+  transition: background 0.3s;
+}
+header::after {
+  content: ''; position: absolute; bottom: -7px; left: 0; right: 0; height: 3px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 18px, transparent 18px 26px);
+}
+.header-inner { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+.header-logo { width: 64px; height: 64px; object-fit: contain; animation: logoBounce 2.5s ease-in-out infinite; }
+@keyframes logoBounce { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+header h1 { font-family: 'Caveat', cursive; font-size: 2.6rem; font-weight: 700; color: var(--text); }
+header p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+.dark-toggle {
+  position: absolute; top: 16px; right: 16px;
+  background: var(--card); border: 2px solid var(--border); border-radius: 30px;
+  padding: 6px 12px; cursor: pointer; font-size: 1rem;
+  font-family: 'Caveat', cursive; font-weight: 700; color: var(--text);
+  transition: all 0.2s; z-index: 2;
+}
+.dark-toggle:hover { background: var(--accent); color: #fff; }
+
+.bg-emoji {
+  position: fixed; font-size: 1.6rem; pointer-events: none; z-index: 0;
+  animation: floatRandom ease-in-out infinite;
+}
+@keyframes floatRandom {
+  0%   { transform: translate(0,0) rotate(0deg); }
+  25%  { transform: translate(18px,-22px) rotate(12deg); }
+  50%  { transform: translate(-12px,-40px) rotate(-8deg); }
+  75%  { transform: translate(22px,-18px) rotate(15deg); }
+  100% { transform: translate(0,0) rotate(0deg); }
+}
+
+/* ── Daily quote ── */
+.quote-bar {
+  background: var(--border); color: var(--accent);
+  font-family: 'Caveat', cursive; font-size: 1.1rem;
+  text-align: center; padding: 10px 20px; letter-spacing: 0.3px;
+  animation: fadeSlideDown 0.6s ease both;
+}
+
+.container { max-width: 740px; margin: 0 auto; padding: 30px 16px 60px; position: relative; z-index: 1; }
+
+/* ── Stats ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 14px 10px; text-align: center; box-shadow: 3px 3px 0 var(--shadow);
+  animation: fadeSlideUp 0.5s ease both;
+}
+.stat-num { font-family: 'Caveat', cursive; font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── Calendar ── */
+.calendar-wrap { margin-bottom: 28px; }
+.calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.calendar-title { font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--text); }
+.cal-nav { background: none; border: 2px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 1rem; color: var(--text); background: var(--card); }
+.cal-nav:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.cal-day-name { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem; cursor: default; border: 1.5px solid transparent; transition: all 0.15s;
+  color: var(--text);
+}
+.cal-day.has-entry { background: var(--accent); color: #fff; border-color: var(--border); font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 var(--shadow); }
+.cal-day.has-entry:hover { transform: scale(1.1); }
+.cal-day.today { border-color: var(--border); font-weight: 700; }
+.cal-day.empty { opacity: 0; }
+
+/* ── Daily Photo ── */
+.photo-of-day { margin-bottom: 28px; text-align: center; }
+.photo-label { font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--accent); margin-bottom: 10px; display: inline-block; transform: rotate(-1deg); }
+.photo-frame {
+  display: inline-block; background: var(--card); padding: 10px 10px 32px;
+  box-shadow: 3px 4px 0 var(--border), 6px 7px 0 rgba(0,0,0,0.1);
+  transform: rotate(1.5deg); position: relative; max-width: 320px; width: 100%;
+}
+.photo-frame img { width: 100%; height: 220px; object-fit: cover; display: block; background: #e8e0d8; transition: opacity 0.4s ease, transform 0.4s ease; }
+.photo-frame img.swapping { opacity: 0; transform: scale(0.93) rotate(-2deg); }
+.photo-caption { font-family: 'Caveat', cursive; font-size: 1rem; color: var(--muted); text-align: center; position: absolute; bottom: 8px; left: 0; right: 0; }
+.tape { position: absolute; width: 52px; height: 18px; background: rgba(244,162,97,0.55); top: -9px; left: 50%; transform: translateX(-50%) rotate(-1deg); border-radius: 2px; }
+
+/* ── Card ── */
+.card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 28px 28px 24px; box-shadow: 5px 5px 0 var(--shadow); margin-bottom: 28px;
+  transition: background 0.3s;
+}
+.card-title { font-family: 'Caveat', cursive; font-size: 1.7rem; font-weight: 700; margin-bottom: 22px; display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+/* ── User toggle ── */
+.user-toggle { display: flex; background: var(--input-bg); border: 2px solid var(--border); border-radius: 40px; padding: 3px; margin-bottom: 22px; width: fit-content; }
+.user-btn { padding: 8px 22px; border: none; border-radius: 40px; background: transparent; cursor: pointer; font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 600; color: var(--muted); transition: all 0.2s; }
+.user-btn.active { background: var(--border); color: #fff; }
+
+/* ── Form ── */
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 600; margin-bottom: 7px; color: var(--text); }
+select, textarea, input[type=text] {
+  width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 4px;
+  font-size: 0.9rem; background: var(--input-bg); color: var(--text);
+  font-family: 'Inter', sans-serif; transition: box-shadow 0.15s; appearance: none;
+}
+select:focus, textarea:focus, input[type=text]:focus { outline: none; box-shadow: 3px 3px 0 var(--accent); }
+textarea { resize: vertical; min-height: 95px; line-height: 1.6; }
+
+/* ── Emoji picker ── */
+.emoji-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.emoji-btn { font-size: 1.7rem; padding: 7px 10px; border: 2.5px solid #ddd; border-radius: 4px; background: var(--input-bg); cursor: pointer; transition: all 0.15s; line-height: 1; }
+.emoji-btn:hover { border-color: var(--border); transform: scale(1.1) rotate(-3deg); }
+.emoji-btn.selected { border-color: var(--border); background: #fff3e0; transform: scale(1.15) rotate(-3deg); box-shadow: 2px 2px 0 var(--border); }
+
+/* ── Checkbox ── */
+.check-wrap { display: flex; align-items: center; gap: 12px; background: var(--input-bg); border: 2px dashed var(--accent); border-radius: 4px; padding: 12px 16px; cursor: pointer; }
+.check-wrap input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.check-wrap label { font-size: 0.92rem; cursor: pointer; color: var(--text); }
+
+/* ── Submit ── */
+.submit-btn {
+  width: 100%; padding: 13px; background: var(--border); color: #fff;
+  border: 2.5px solid var(--border); border-radius: 4px; font-family: 'Caveat', cursive;
+  font-size: 1.2rem; font-weight: 700; cursor: pointer; transition: all 0.15s; margin-top: 4px;
+}
+.submit-btn:hover { background: var(--accent); border-color: var(--border); color: var(--border); box-shadow: 3px 3px 0 var(--border); transform: translate(-1px,-1px); }
+.submit-btn:active { transform: translate(2px,2px); box-shadow: none; }
+
+/* ── Search & filter ── */
+.search-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.search-row input { flex: 1; }
+.filter-btn { padding: 8px 14px; border: 2px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); font-family: 'Caveat', cursive; font-size: 1rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.filter-btn.active { background: var(--border); color: #fff; }
+.filter-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── Export btn ── */
+.export-btn {
+  padding: 8px 16px; border: 2px solid var(--border); border-radius: 4px;
+  background: var(--card); color: var(--text); font-family: 'Caveat', cursive;
+  font-size: 1rem; cursor: pointer; transition: all 0.15s; margin-bottom: 16px; display: inline-block;
+}
+.export-btn:hover { background: var(--border); color: #fff; }
+
+/* ── Entries ── */
+.entries-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.entries-title { font-family: 'Caveat', cursive; font-size: 1.6rem; display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+.entry-card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 18px 20px; margin-bottom: 14px; box-shadow: 4px 4px 0 var(--shadow);
+  position: relative; animation: stampIn 0.3s ease both; transition: background 0.3s;
+}
+.entry-card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--accent); border-radius: 4px 0 0 4px; }
+.entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+.entry-user { font-family: 'Caveat', cursive; font-size: 1.2rem; font-weight: 700; background: var(--border); color: #fff; padding: 2px 12px; border-radius: 20px; }
+.entry-mood { font-size: 1.5rem; }
+.entry-date { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+.entry-text { font-size: 0.9rem; color: var(--text); line-height: 1.6; margin-bottom: 8px; white-space: pre-wrap; opacity: 0.8; }
+.entry-remember { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.entry-remember.no { color: var(--muted); }
+.delete-btn {
+  position: absolute; top: 10px; right: 10px;
+  background: none; border: 1.5px solid #ddd; border-radius: 4px;
+  width: 26px; height: 26px; cursor: pointer; font-size: 0.75rem; color: #bbb;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.delete-btn:hover { border-color: #e05c2a; color: #e05c2a; background: #fff0ee; }
+
+.no-entries { text-align: center; color: var(--muted); font-family: 'Caveat', cursive; font-size: 1.2rem; padding: 30px 0; }
+
+/* ── Animations ── */
+@keyframes fadeSlideDown { from { opacity:0; transform:translateY(-18px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeSlideUp   { from { opacity:0; transform:translateY(18px);  } to { opacity:1; transform:translateY(0); } }
+@keyframes wobble { 0%,100% { transform:rotate(1.5deg); } 25% { transform:rotate(-2.5deg) scale(1.03); } 75% { transform:rotate(3deg) scale(0.98); } }
+@keyframes stampIn { 0% { opacity:0; transform:scale(1.4); } 60% { opacity:1; transform:scale(0.93); } 100% { transform:scale(1); } }
+@keyframes popIn { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+header    { animation: fadeSlideDown 0.5s ease both; }
+.photo-of-day { animation: fadeSlideDown 0.6s ease 0.1s both; }
+.card     { animation: fadeSlideUp 0.6s ease 0.2s both; }
+.photo-frame.wobble-anim { animation: wobble 0.5s ease; }
+
+/* ── Modal ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:100; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--card); border:3px solid var(--border); border-radius:6px; box-shadow:7px 7px 0 var(--shadow); padding:32px 28px 24px; max-width:360px; width:90%; text-align:center; animation:popIn 0.2s ease; color:var(--text); }
+.modal-emoji { font-size:3rem; margin-bottom:12px; }
+.modal-box h3 { font-family:'Caveat',cursive; font-size:1.6rem; margin-bottom:10px; color:#e05c2a; }
+.modal-box p { font-size:0.9rem; color:var(--text); line-height:1.6; margin-bottom:22px; opacity:0.8; }
+.modal-actions { display:flex; gap:10px; }
+.modal-cancel { flex:1; padding:10px; border:2.5px solid var(--border); border-radius:4px; background:var(--card); font-family:'Caveat',cursive; font-size:1.1rem; cursor:pointer; color:var(--text); }
+.modal-confirm { flex:1; padding:10px; border:2.5px solid var(--border); border-radius:4px; background:var(--border); color:#fff; font-family:'Caveat',cursive; font-size:1.1rem; cursor:pointer; }
+.modal-cancel:hover { background:var(--input-bg); }
+.modal-confirm:hover { background:var(--accent); border-color:var(--border); color:var(--border); }
+
+/* ── Toast ── */
+.toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--border); color:#fff; padding:12px 24px; border-radius:40px; font-family:'Caveat',cursive; font-size:1.1rem; transition:transform 0.3s ease; z-index:200; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ── Confetti ── */
+.confetti-piece { position:fixed; width:8px; height:8px; border-radius:2px; pointer-events:none; z-index:300; animation:confettiFall linear forwards; }
+@keyframes confettiFall { 0% { transform:translateY(-20px) rotate(0deg); opacity:1; } 100% { transform:translateY(100vh) rotate(720deg); opacity:0; } }
+
+@media (max-width:500px) {
+  header h1 { font-size:2rem; }
+  .card { padding:20px 16px; }
+  .photo-frame { max-width:240px; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="bg-emoji" style="top:8px;left:4%;opacity:0.22;animation-duration:5s;animation-delay:0s">✨</span>
+  <span class="bg-emoji" style="top:14px;left:12%;opacity:0.2;animation-duration:6.5s;animation-delay:1s">🚀</span>
+  <span class="bg-emoji" style="top:5px;left:22%;opacity:0.18;animation-duration:4.8s;animation-delay:2s">💻</span>
+  <span class="bg-emoji" style="top:18px;left:75%;opacity:0.2;animation-duration:5.5s;animation-delay:0.5s">📓</span>
+  <span class="bg-emoji" style="top:6px;left:84%;opacity:0.22;animation-duration:7s;animation-delay:1.5s">🌟</span>
+  <span class="bg-emoji" style="top:20px;left:93%;opacity:0.18;animation-duration:4.5s;animation-delay:0.8s">🔥</span>
+  <button class="dark-toggle" id="darkToggle">🌙 Dark</button>
+  <div class="header-inner">
+    <img src="images/logo.png" alt="logo" class="header-logo">
+    <div>
+      <h1>📓 Journal for the Practicum</h1>
+      <p>Elisheva &amp; Zehavi · 10 weeks of real work</p>
+    </div>
+    <img src="images/logo.png" alt="logo" class="header-logo" style="animation-delay:1.2s">
+  </div>
+</header>
+
+<div class="quote-bar" id="quoteBar">💡 Loading quote...</div>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total entries</div></div>
+    <div class="stat-card"><div class="stat-num" id="statElisheva">0</div><div class="stat-label">Elisheva</div></div>
+    <div class="stat-card"><div class="stat-num" id="statZehavi">0</div><div class="stat-label">Zehavi</div></div>
+    <div class="stat-card"><div class="stat-num" id="statRemember">0%</div><div class="stat-label">Remembered 💛</div></div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="card">
+    <div class="calendar-header">
+      <button class="cal-nav" id="calPrev">◀</button>
+      <div class="calendar-title" id="calTitle"></div>
+      <button class="cal-nav" id="calNext">▶</button>
+    </div>
+    <div class="calendar-grid" id="calGrid"></div>
+  </div>
+
+  <!-- Photo of the day -->
+  <div class="photo-of-day">
+    <span class="photo-label">📸 photo of the day</span><br>
+    <div class="photo-frame" id="photoFrame">
+      <div class="tape"></div>
+      <img id="dailyPhoto" src="" alt="photo of the day">
+      <div class="photo-caption" id="photoCaption"></div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-title">✏️ Today's entry</div>
+    <div class="user-toggle">
+      <button type="button" class="user-btn active" data-user="Elisheva">👩 Elisheva</button>
+      <button type="button" class="user-btn" data-user="Zehavi">👨 Zehavi</button>
+    </div>
+    <form id="journalForm">
+      <input type="hidden" id="selectedUser" value="Elisheva">
+      <input type="hidden" id="selectedEmoji" value="">
+      <div class="form-group">
+        <label class="form-label" for="entryDate">📅 Date</label>
+        <select id="entryDate"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="entryText">💬 What I did today</label>
+        <textarea id="entryText" placeholder="APIs, bugs, coffee, meetings..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🌡️ How was the day?</label>
+        <div class="emoji-row">
+          <button type="button" class="emoji-btn" data-emoji="🚀">🚀</button>
+          <button type="button" class="emoji-btn" data-emoji="💻">💻</button>
+          <button type="button" class="emoji-btn" data-emoji="😊">😊</button>
+          <button type="button" class="emoji-btn" data-emoji="📈">📈</button>
+          <button type="button" class="emoji-btn" data-emoji="😴">😴</button>
+          <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+          <button type="button" class="emoji-btn" data-emoji="😤">😤</button>
+          <button type="button" class="emoji-btn" data-emoji="🥳">🥳</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="check-wrap">
+          <input type="checkbox" id="remember">
+          <label for="remember">💛 Did you remember Tehila, Riki and Ruth today?</label>
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Send it ✉️</button>
+    </form>
+  </div>
+
+  <!-- Entries -->
+  <div class="entries-header">
+    <div class="entries-title">🗂️ Previous entries</div>
+    <button class="export-btn" id="exportPdf">📄 Export PDF</button>
+  </div>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="🔍 Search entries...">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="Elisheva">👩</button>
+    <button class="filter-btn" data-filter="Zehavi">👨</button>
+  </div>
+  <div id="entriesList"></div>
+
+</div>
+
+<!-- Warning modal -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal-box">
+    <div class="modal-emoji">🚨</div>
+    <h3>Hey! Did you forget someone?</h3>
+    <p>You're about to send without remembering <strong>Tehila, Riki & Ruth</strong>! 💛<br>Sure you want to send anyway?</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modalCancel">← Go back</button>
+      <button class="modal-confirm" id="modalConfirm">Send anyway 📤</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const IMAGES = [
+  "images/0E5A6746.JPG","images/0E5A6820.JPG","images/0E5A6876.JPG",
+  "images/0E5A9499.JPG","images/0E5A9525.JPG","images/0E5A9580.JPG",
+  "images/0E5A9595.JPG","images/0E5A9937.JPG","images/0E5A9957.JPG",
+  "images/0E5A9981.JPG","images/אלי-620.jpg","images/G1265111.JPG",
+  "images/G1355932.JPG","images/GOPR5125.JPG","images/GOPR5134.JPG",
+  "images/GOPR5174.JPG","images/GOPR5181.JPG","images/GOPR5197.JPG",
+  "images/GOPR5685.JPG","images/GOPR5707.JPG","images/GOPR5739.JPG",
+  "images/GOPR5743.JPG","images/GOPR5746.JPG","images/GOPR5760.JPG",
+  "images/GOPR5763.JPG","images/GOPR5769.JPG","images/GOPR5772.JPG",
+  "images/GOPR5776.JPG","images/GOPR5779.JPG","images/GOPR5808.JPG",
+  "images/GOPR5832.JPG","images/GOPR5862.JPG","images/GOPR5895.JPG",
+  "images/GOPR5995.JPG","images/GOPR6050.JPG","images/GOPR6107.JPG",
+  "images/GOPR6163.JPG","images/GOPR6166.JPG","images/GOPR6179.JPG",
+  "images/GOPR6272.JPG","images/GOPR6280.JPG","images/GOPR6325.JPG",
+  "images/GOPR6329.JPG","images/IMG_0011.JPG","images/IMG_0046.JPG",
+  "images/IMG_0049.JPG","images/IMG_0056.JPG","images/IMG_0063.JPG",
+  "images/IMG_0067.JPG","images/IMG_0080.JPG","images/IMG_0088.JPG",
+  "images/IMG_0102.JPG","images/IMG_0112.JPG","images/IMG_0122.JPG",
+  "images/IMG_0164.JPG","images/IMG_0190.JPG","images/IMG_0201.JPG",
+  "images/IMG_0241.JPG","images/IMG_0287.JPG","images/IMG_0321.JPG",
+  "images/IMG_0367.JPG","images/IMG_0444.JPG","images/IMG_0522.JPG",
+  "images/IMG_3134 (1).JPG","images/IMG_3349.JPG","images/IMG_3919.JPG",
+  "images/IMG_4808.JPG","images/IMG_4812.JPG","images/IMG_4819.JPG",
+  "images/IMG_4834.JPG","images/IMG_4860.JPG","images/IMG_4861.JPG",
+  "images/IMG_5389.JPG","images/IMG_5395.JPG","images/IMG_5495.JPG",
+  "images/IMG_5562.JPG","images/IMG_5588.JPG","images/IMG_5593.JPG",
+  "images/IMG_6516.JPG","images/IMG_7279.JPG","images/IMG_7295.JPG",
+  "images/IMG_7297.JPG","images/IMG_7307.JPG","images/IMG_7314.JPG",
+  "images/IMG_7315.JPG"
+];
+
+const QUOTES = [
+  "💡 Every expert was once a beginner.",
+  "🚀 Build things. Break things. Learn things.",
+  "💻 Code is poetry written for machines.",
+  "🔥 Progress, not perfection.",
+  "🌟 One commit at a time.",
+  "📈 Small steps lead to big leaps.",
+  "🎯 Stay focused, stay curious.",
+  "💛 Grateful for every bug that taught you something.",
+  "✨ You're building something real. Keep going!",
+  "🎉 Today's effort is tomorrow's result."
+];
+
+// ── Dark mode ──
+const darkToggle = document.getElementById('darkToggle');
+if (localStorage.getItem('darkMode') === '1') { document.body.classList.add('dark'); darkToggle.textContent = '☀️ Light'; }
+darkToggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  const on = document.body.classList.contains('dark');
+  darkToggle.textContent = on ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('darkMode', on ? '1' : '0');
+});
+
+// ── Daily quote ──
+const todayKey = new Date().toISOString().split('T')[0];
+const qIdx = parseInt(todayKey.replace(/-/g,'')) % QUOTES.length;
+document.getElementById('quoteBar').textContent = QUOTES[qIdx];
+
+// ── Photo ──
+function setPhoto(dateStr) {
+  const idx = parseInt(dateStr.replace(/-/g,'')) % IMAGES.length;
+  const img = document.getElementById('dailyPhoto');
+  const frame = document.getElementById('photoFrame');
+  img.classList.add('swapping');
+  setTimeout(() => {
+    img.src = IMAGES[idx];
+    document.getElementById('photoCaption').textContent = dateStr;
+    img.classList.remove('swapping');
+    frame.classList.remove('wobble-anim');
+    void frame.offsetWidth;
+    frame.classList.add('wobble-anim');
+  }, 400);
+}
+
+// ── Date select ──
+const dateSelect = document.getElementById('entryDate');
+const today = new Date();
+const end = new Date(today); end.setDate(end.getDate() + 70);
+for (let d = new Date(today); d <= end; d.setDate(d.getDate() + 1)) {
+  const opt = document.createElement('option');
+  opt.value = d.toISOString().split('T')[0];
+  opt.textContent = d.toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+  dateSelect.appendChild(opt);
+}
+setPhoto(dateSelect.value);
+dateSelect.addEventListener('change', () => setPhoto(dateSelect.value));
+
+// ── Calendar ──
+let calDate = new Date();
+function renderCalendar() {
+  const entries = getEntries();
+  const entryDates = new Set(entries.map(e => e.date));
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  document.getElementById('calTitle').textContent =
+    new Date(y, m, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    .map(d => `<div class="cal-day-name">${d}</div>`).join('');
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m+1, 0).getDate();
+  const todayStr = todayKey;
+  for (let i = 0; i < first; i++) grid.insertAdjacentHTML('beforeend','<div class="cal-day empty"></div>');
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasEntry = entryDates.has(ds);
+    const isToday = ds === todayStr;
+    grid.insertAdjacentHTML('beforeend',
+      `<div class="cal-day ${hasEntry?'has-entry':''} ${isToday?'today':''}"
+        ${hasEntry?`onclick="scrollToDate('${ds}')"`:''}
+        title="${hasEntry?'Has entry':''}">${d}</div>`);
+  }
+}
+document.getElementById('calPrev').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+
+function scrollToDate(ds) {
+  activeFilter = 'all';
+  searchInput.value = ds;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  renderEntries();
+  document.getElementById('entriesList').scrollIntoView({ behavior:'smooth' });
+}
+
+// ── User toggle ──
+document.querySelectorAll('.user-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('selectedUser').value = btn.dataset.user;
+  });
+});
+
+// ── Emoji ──
+document.querySelectorAll('.emoji-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('selectedEmoji').value = btn.dataset.emoji;
+  });
+});
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ── Confetti ──
+function launchConfetti() {
+  const colors = ['#f4a261','#2d2d2d','#4caf50','#e05c2a','#9c27b0','#2196f3'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${0.8+Math.random()*1.4}s;animation-delay:${Math.random()*0.5}s;
+      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+}
+
+// ── LocalStorage helpers ──
+const getEntries = () => JSON.parse(localStorage.getItem('journalEntries') || '[]');
+const saveEntries = e => localStorage.setItem('journalEntries', JSON.stringify(e));
+
+// ── Stats ──
+function renderStats() {
+  const entries = getEntries();
+  const eli = entries.filter(e => e.user === 'Elisheva').length;
+  const zeh = entries.filter(e => e.user === 'Zehavi').length;
+  const rem = entries.filter(e => e.remember).length;
+  document.getElementById('statTotal').textContent = entries.length;
+  document.getElementById('statElisheva').textContent = eli;
+  document.getElementById('statZehavi').textContent = zeh;
+  document.getElementById('statRemember').textContent = entries.length ? Math.round(rem/entries.length*100)+'%' : '0%';
+}
+
+// ── Search & filter ──
+const searchInput = document.getElementById('searchInput');
+let activeFilter = 'all';
+searchInput.addEventListener('input', renderEntries);
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderEntries();
+  });
+});
+
+// ── Render entries ──
+function renderEntries() {
+  let entries = getEntries();
+  const q = searchInput.value.toLowerCase();
+  if (activeFilter !== 'all') entries = entries.filter(e => e.user === activeFilter);
+  if (q) entries = entries.filter(e => e.text.toLowerCase().includes(q) || e.date.includes(q) || e.user.toLowerCase().includes(q));
+  const list = document.getElementById('entriesList');
+  if (!entries.length) { list.innerHTML = '<div class="no-entries">Nothing here... try a different filter 🙃</div>'; return; }
+  list.innerHTML = entries.slice().reverse().map((e, i) => `
+    <div class="entry-card">
+      <button class="delete-btn" onclick="deleteEntry('${e.date}','${e.user}')" title="Delete">✕</button>
+      <div class="entry-top">
+        <span class="entry-user">${e.user}</span>
+        <span class="entry-mood">${e.emoji || ''}</span>
+        <span class="entry-date">${e.date}</span>
+      </div>
+      <div class="entry-text">${e.text || '<em style="opacity:0.4">no text</em>'}</div>
+      <div class="entry-remember ${e.remember?'':'no'}">
+        ${e.remember ? '💛 Remembered Tehila, Riki & Ruth' : '○ Tehila, Riki & Ruth not remembered'}
+      </div>
+    </div>`).join('');
+}
+
+function deleteEntry(date, user) {
+  if (!confirm('Delete this entry?')) return;
+  const entries = getEntries().filter(e => !(e.date === date && e.user === user));
+  saveEntries(entries);
+  renderEntries(); renderStats(); renderCalendar();
+  showToast('🗑️ Entry deleted');
+}
+
+// ── PDF Export ──
+document.getElementById('exportPdf').addEventListener('click', () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const entries = getEntries();
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('Journal for the Practicum', 14, 20);
+  doc.setFontSize(10); doc.setFont('helvetica','normal');
+  doc.text(`Exported: ${new Date().toLocaleDateString()}`, 14, 28);
+  let y = 38;
+  entries.forEach(e => {
+    if (y > 270) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text(`${e.user}  |  ${e.date}  ${e.emoji||''}`, 14, y); y += 6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    const lines = doc.splitTextToSize(e.text || '(no text)', 180);
+    doc.text(lines, 14, y); y += lines.length * 5 + 4;
+    doc.text(e.remember ? 'Remembered Tehila & Riki: Yes' : 'Remembered: No', 14, y); y += 10;
+    doc.setDrawColor(200); doc.line(14, y-4, 196, y-4);
+  });
+  doc.save('practicum-journal.pdf');
+  showToast('📄 PDF exported!');
+});
+
+// ── Send ──
+let pendingEntry = null;
+function sendEntry(entry) {
+  const imgSrc = IMAGES[parseInt(entry.date.replace(/-/g,'')) % IMAGES.length];
+  const imgName = imgSrc.split('/').pop();
+  const subject = encodeURIComponent(`📓 ${entry.user} · ${entry.date} ${entry.emoji||''}`);
+  const body = encodeURIComponent(
+`📓 Journal for the Practicum
+${'─'.repeat(32)}
+
+👤  ${entry.user}
+📅  ${entry.date}
+${entry.emoji?`🌡️  Mood: ${entry.emoji}`:''}
+
+💬  What I did today:
+${entry.text || '(nothing written)'}
+
+💛  Remembered Tehila, Riki & Ruth?
+    ${entry.remember ? '✅ Yes!' : '❌ Nope...'}
+
+📸  Photo of the day: ${imgName}
+${'─'.repeat(32)}
+✏️  Sent from the Practicum Journal`);
+  window.open(`https://mail.google.com/mail/?view=cm&to=thelovelyladies%40googlegroups.com&su=${subject}&body=${body}`,'_blank');
+  saveAndReset(entry);
+  showToast('📬 Opening Gmail...');
+}
+
+function saveAndReset(entry) {
+  const entries = getEntries();
+  entries.push(entry);
+  saveEntries(entries);
+  document.getElementById('entryText').value = '';
+  document.getElementById('remember').checked = false;
+  document.getElementById('selectedEmoji').value = '';
+  document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+  renderEntries(); renderStats(); renderCalendar();
+  document.getElementById('entriesList').scrollIntoView({ behavior:'smooth' });
+}
+
+// ── Modal ──
+document.getElementById('modalCancel').addEventListener('click', () => {
+  document.getElementById('warnModal').classList.remove('show'); pendingEntry = null;
+});
+document.getElementById('modalConfirm').addEventListener('click', () => {
+  document.getElementById('warnModal').classList.remove('show');
+  if (pendingEntry) sendEntry(pendingEntry); pendingEntry = null;
+});
+
+// ── Submit ──
+document.getElementById('journalForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const entry = {
+    user: document.getElementById('selectedUser').value,
+    date: document.getElementById('entryDate').value,
+    text: document.getElementById('entryText').value.trim(),
+    emoji: document.getElementById('selectedEmoji').value,
+    remember: document.getElementById('remember').checked
+  };
+  if (entry.remember) launchConfetti();
+  if (!entry.remember) { pendingEntry = entry; document.getElementById('warnModal').classList.add('show'); }
+  else sendEntry(entry);
+});
+
+// ── Init ──
+renderEntries(); renderStats(); renderCalendar();
+</script>
+</body>
+</html>

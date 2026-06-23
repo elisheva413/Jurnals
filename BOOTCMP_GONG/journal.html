@@ -1,0 +1,1265 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bootcamp at GONG - Project Journal</title>
+<link rel="icon" href="images/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8f5ff; --card: #fff; --border: #2b1d59;
+  --accent: #6f3dff; --text: #241a47; --muted: #6d6292;
+  --shadow: #2b1d59; --input-bg: #f1ebff;
+  --accent-soft: #ede4ff;
+}
+body.dark {
+  --bg: #130d2e; --card: #201347; --border: #ede7ff;
+  --accent: #9e7bff; --text: #f4f1ff; --muted: #c7bbea;
+  --shadow: #000; --input-bg: #2c1f59;
+  --accent-soft: #2b2152;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+
+/* ── Header ── */
+header {
+  background: var(--card); border-bottom: 3px solid var(--border);
+  padding: 22px 20px 18px; text-align: center; position: relative; overflow: hidden;
+  transition: background 0.3s;
+}
+header::after {
+  content: ''; position: absolute; bottom: -7px; left: 0; right: 0; height: 3px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 18px, transparent 18px 26px);
+}
+.header-inner { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+.header-logo { width: 82px; height: 82px; object-fit: contain; animation: logoBounce 2.5s ease-in-out infinite; filter: drop-shadow(0 4px 0 rgba(43,29,89,0.18)); }
+@keyframes logoBounce { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+header h1 { font-family: 'Caveat', cursive; font-size: 2.6rem; font-weight: 700; color: var(--text); }
+header p { font-size: 0.85rem; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+.dark-toggle {
+  position: absolute; top: 16px; right: 16px;
+  background: var(--card); border: 2px solid var(--border); border-radius: 30px;
+  padding: 6px 12px; cursor: pointer; font-size: 1rem;
+  font-family: 'Caveat', cursive; font-weight: 700; color: var(--text);
+  transition: all 0.2s; z-index: 2;
+}
+.dark-toggle:hover { background: var(--accent); color: #fff; }
+
+.bg-emoji {
+  position: fixed; font-size: 1.6rem; pointer-events: none; z-index: 0;
+  animation: floatRandom ease-in-out infinite;
+}
+@keyframes floatRandom {
+  0%   { transform: translate(0,0) rotate(0deg); }
+  25%  { transform: translate(18px,-22px) rotate(12deg); }
+  50%  { transform: translate(-12px,-40px) rotate(-8deg); }
+  75%  { transform: translate(22px,-18px) rotate(15deg); }
+  100% { transform: translate(0,0) rotate(0deg); }
+}
+
+/* ── Daily quote ── */
+.quote-bar {
+  background: var(--border); color: var(--accent);
+  font-family: 'Caveat', cursive; font-size: 1.1rem;
+  text-align: center; padding: 10px 20px; letter-spacing: 0.3px;
+  animation: fadeSlideDown 0.6s ease both;
+}
+
+.container { max-width: 740px; margin: 0 auto; padding: 30px 16px 60px; position: relative; z-index: 1; }
+
+/* ── Stats ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 14px 10px; text-align: center; box-shadow: 3px 3px 0 var(--shadow);
+  animation: fadeSlideUp 0.5s ease both;
+}
+.stat-num { font-family: 'Caveat', cursive; font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── Calendar ── */
+.calendar-wrap { margin-bottom: 28px; }
+.calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.calendar-title { font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--text); }
+.cal-nav { background: none; border: 2px solid var(--border); border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 1rem; color: var(--text); background: var(--card); }
+.cal-nav:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.cal-day-name { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+.cal-day {
+  aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem; cursor: default; border: 1.5px solid transparent; transition: all 0.15s;
+  color: var(--text);
+}
+.cal-day.has-entry { background: var(--accent); color: #fff; border-color: var(--border); font-weight: 700; cursor: pointer; box-shadow: 2px 2px 0 var(--shadow); }
+.cal-day.has-entry:hover { transform: scale(1.1); }
+.cal-day.today { border-color: var(--border); font-weight: 700; }
+.cal-day.empty { opacity: 0; }
+
+/* ── Daily Photo ── */
+.photo-of-day { margin-bottom: 28px; text-align: center; }
+.photo-label { font-family: 'Caveat', cursive; font-size: 1.3rem; color: var(--accent); margin-bottom: 10px; display: inline-block; transform: rotate(-1deg); }
+.photo-frame {
+  display: inline-block; background: var(--card); padding: 10px 10px 32px;
+  box-shadow: 3px 4px 0 var(--border), 6px 7px 0 rgba(0,0,0,0.1);
+  transform: rotate(1.5deg); position: relative; max-width: 320px; width: 100%;
+}
+.photo-frame img { width: 100%; height: 220px; object-fit: cover; display: block; background: #e8e0d8; transition: opacity 0.4s ease, transform 0.4s ease; }
+.photo-frame img.swapping { opacity: 0; transform: scale(0.93) rotate(-2deg); }
+.photo-caption { font-family: 'Caveat', cursive; font-size: 1rem; color: var(--muted); text-align: center; position: absolute; bottom: 8px; left: 0; right: 0; }
+.tape { position: absolute; width: 52px; height: 18px; background: rgba(111,61,255,0.32); top: -9px; left: 50%; transform: translateX(-50%) rotate(-1deg); border-radius: 2px; }
+
+/* ── Card ── */
+.card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 28px 28px 24px; box-shadow: 5px 5px 0 var(--shadow); margin-bottom: 28px;
+  transition: background 0.3s;
+}
+.card-title { font-family: 'Caveat', cursive; font-size: 1.7rem; font-weight: 700; margin-bottom: 22px; display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+/* ── User toggle ── */
+.user-toggle { display: flex; background: var(--input-bg); border: 2px solid var(--border); border-radius: 40px; padding: 3px; margin-bottom: 22px; width: fit-content; }
+.user-btn { padding: 8px 22px; border: none; border-radius: 40px; background: transparent; cursor: pointer; font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 600; color: var(--muted); transition: all 0.2s; }
+.user-btn.active { background: var(--border); color: #fff; }
+
+/* ── Form ── */
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-family: 'Caveat', cursive; font-size: 1.1rem; font-weight: 600; margin-bottom: 7px; color: var(--text); }
+select, textarea, input[type=text] {
+  width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 4px;
+  font-size: 0.9rem; background: var(--input-bg); color: var(--text);
+  font-family: 'Inter', sans-serif; transition: box-shadow 0.15s; appearance: none;
+}
+select:focus, textarea:focus, input[type=text]:focus { outline: none; box-shadow: 3px 3px 0 var(--accent); }
+textarea { resize: vertical; min-height: 95px; line-height: 1.6; }
+
+/* ── Emoji picker ── */
+.emoji-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.emoji-btn { font-size: 1.7rem; padding: 7px 10px; border: 2.5px solid #ddd; border-radius: 4px; background: var(--input-bg); cursor: pointer; transition: all 0.15s; line-height: 1; }
+.emoji-btn:hover { border-color: var(--border); transform: scale(1.1) rotate(-3deg); }
+.emoji-btn.selected { border-color: var(--border); background: #fff3e0; transform: scale(1.15) rotate(-3deg); box-shadow: 2px 2px 0 var(--border); }
+
+/* ── Checkbox ── */
+.check-wrap { display: flex; align-items: center; gap: 12px; background: var(--input-bg); border: 2px dashed var(--accent); border-radius: 4px; padding: 12px 16px; cursor: pointer; }
+.check-wrap input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.check-wrap label { font-size: 0.92rem; cursor: pointer; color: var(--text); }
+
+/* ── Nosbacher mood scale ── */
+.mood-scale {
+  background: linear-gradient(90deg, #ffd7e2 0%, #ffe8bf 30%, #ece7ff 65%, #d9f6ff 100%);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 14px 10px;
+}
+.mood-scale-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mood-scale-top span { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.mood-scale-value { font-family: 'Caveat', cursive; font-size: 1.2rem; color: var(--text); }
+.mood-slider {
+  width: 100%; accent-color: var(--accent); cursor: pointer;
+}
+.mood-emoji-row {
+  display: flex; justify-content: space-between; margin-top: 8px; font-size: 1.2rem;
+}
+
+/* ── Submit ── */
+.submit-btn {
+  width: 100%; padding: 13px; background: var(--border); color: #fff;
+  border: 2.5px solid var(--border); border-radius: 4px; font-family: 'Caveat', cursive;
+  font-size: 1.2rem; font-weight: 700; cursor: pointer; transition: all 0.15s; margin-top: 4px;
+}
+.submit-btn:hover { background: var(--accent); border-color: var(--border); color: var(--border); box-shadow: 3px 3px 0 var(--border); transform: translate(-1px,-1px); }
+.submit-btn:active { transform: translate(2px,2px); box-shadow: none; }
+
+/* ── Search & filter ── */
+.search-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.search-row input { flex: 1; }
+.filter-btn { padding: 8px 14px; border: 2px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); font-family: 'Caveat', cursive; font-size: 1rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.filter-btn.active { background: var(--border); color: #fff; }
+.filter-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ── Export btn ── */
+.export-btn {
+  padding: 8px 16px; border: 2px solid var(--bordלאer); border-radius: 4px;
+  background: var(--card); color: var(--text); font-family: 'Caveat', cursive;
+  font-size: 1rem; cursor: pointer; transition: all 0.15s; margin-bottom: 16px; display: inline-block;
+}
+.export-btn:hover { background: var(--border); color: #fff; }
+
+/* ── Entries ── */
+.entries-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.entries-title { font-family: 'Caveat', cursive; font-size: 1.6rem; display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+.entry-card {
+  background: var(--card); border: 2.5px solid var(--border); border-radius: 4px;
+  padding: 18px 20px; margin-bottom: 14px; box-shadow: 4px 4px 0 var(--shadow);
+  position: relative; animation: stampIn 0.3s ease both; transition: background 0.3s;
+}
+.entry-card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--accent); border-radius: 4px 0 0 4px; }
+.entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+.entry-user { font-family: 'Caveat', cursive; font-size: 1.2rem; font-weight: 700; background: var(--border); color: #fff; padding: 2px 12px; border-radius: 20px; }
+.entry-mood { font-size: 1.5rem; }
+.entry-date { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+.entry-text { font-size: 0.9rem; color: var(--text); line-height: 1.6; margin-bottom: 8px; white-space: pre-wrap; opacity: 0.8; }
+.entry-remember { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.entry-remember.no { color: var(--muted); }
+.delete-btn {
+  position: absolute; top: 10px; right: 10px;
+  background: none; border: 1.5px solid #ddd; border-radius: 4px;
+  width: 26px; height: 26px; cursor: pointer; font-size: 0.75rem; color: #bbb;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.delete-btn:hover { border-color: #e05c2a; color: #e05c2a; background: #fff0ee; }
+
+.no-entries { text-align: center; color: var(--muted); font-family: 'Caveat', cursive; font-size: 1.2rem; padding: 30px 0; }
+
+/* ── Animations ── */
+@keyframes fadeSlideDown { from { opacity:0; transform:translateY(-18px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeSlideUp   { from { opacity:0; transform:translateY(18px);  } to { opacity:1; transform:translateY(0); } }
+@keyframes wobble { 0%,100% { transform:rotate(1.5deg); } 25% { transform:rotate(-2.5deg) scale(1.03); } 75% { transform:rotate(3deg) scale(0.98); } }
+@keyframes stampIn { 0% { opacity:0; transform:scale(1.4); } 60% { opacity:1; transform:scale(0.93); } 100% { transform:scale(1); } }
+@keyframes popIn { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+header    { animation: fadeSlideDown 0.5s ease both; }
+.photo-of-day { animation: fadeSlideDown 0.6s ease 0.1s both; }
+.card     { animation: fadeSlideUp 0.6s ease 0.2s both; }
+.photo-frame.wobble-anim { animation: wobble 0.5s ease; }
+
+/* ── Modal ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:100; align-items:center; justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--card); border:3px solid var(--border); border-radius:6px; box-shadow:7px 7px 0 var(--shadow); padding:32px 28px 24px; max-width:360px; width:90%; text-align:center; animation:popIn 0.2s ease; color:var(--text); }
+.modal-emoji { font-size:3rem; margin-bottom:12px; }
+.modal-box h3 { font-family:'Caveat',cursive; font-size:1.6rem; margin-bottom:10px; color:#e05c2a; }
+.modal-box p { font-size:0.9rem; color:var(--text); line-height:1.6; margin-bottom:22px; opacity:0.8; }
+.modal-actions { display:flex; gap:10px; }
+.modal-cancel { flex:1; padding:10px; border:2.5px solid var(--border); border-radius:4px; background:var(--card); font-family:'Caveat',cursive; font-size:1.1rem; cursor:pointer; color:var(--text); }
+.modal-confirm { flex:1; padding:10px; border:2.5px solid var(--border); border-radius:4px; background:var(--border); color:#fff; font-family:'Caveat',cursive; font-size:1.1rem; cursor:pointer; }
+.modal-cancel:hover { background:var(--input-bg); }
+.modal-confirm:hover { background:var(--accent); border-color:var(--border); color:var(--border); }
+
+/* ── Holiday popup ── */
+.holiday-overlay { display:none; position:fixed; inset:0; background:rgba(30,10,74,0.62); z-index:120; align-items:center; justify-content:center; }
+.holiday-overlay.show { display:flex; }
+.holiday-box {
+  max-width: 560px; width: 92%;
+  background: radial-gradient(circle at top, #faf7ff 0%, #f2ebff 60%, #e8dcff 100%);
+  color: #2b1d59;
+  border: 3px solid #6f3dff;
+  box-shadow: 0 0 0 4px #ffffff, 0 0 22px #9f81ff, 0 0 42px rgba(111,61,255,0.55);
+  border-radius: 14px;
+  padding: 28px 24px;
+  text-align: center;
+  animation: holidayPop 0.32s ease;
+}
+.holiday-title { font-family: 'Caveat', cursive; font-size: 2.1rem; margin-bottom: 8px; }
+.holiday-message { font-size: 1.02rem; line-height: 1.6; margin-bottom: 16px; white-space: pre-line; }
+.holiday-box.wedding-theme {
+  background: radial-gradient(circle at top, #fff9f1 0%, #ffe9f0 45%, #ffe0c8 100%);
+  color: #4a2031;
+  border-color: #d56b8f;
+  box-shadow: 0 0 0 4px #fff8f3, 0 0 24px rgba(255, 133, 170, 0.65), 0 0 44px rgba(255, 197, 120, 0.5);
+}
+.holiday-box.wedding-theme .holiday-date-chip {
+  background: linear-gradient(90deg, #d56b8f 0%, #e8a35f 100%);
+}
+.holiday-box.wedding-theme .holiday-title {
+  color: #8a2f52;
+  text-shadow: 0 1px 0 #fff;
+}
+.holiday-box.wedding-theme .holiday-close {
+  border-color: #8a2f52;
+  background: #8a2f52;
+}
+.holiday-box.wedding-theme .holiday-close:hover {
+  background: #d56b8f;
+  color: #fff;
+}
+.holiday-date-chip {
+  display: inline-block;
+  padding: 6px 14px;
+  background: #6f3dff;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  letter-spacing: 0.2px;
+  margin-bottom: 14px;
+}
+.holiday-close {
+  border: 2px solid #2b1d59;
+  background: #2b1d59;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-family: 'Caveat', cursive;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.holiday-close:hover { background: #6f3dff; }
+.holiday-box.celebration-theme {
+  background: linear-gradient(135deg, #fff5eb 0%, #ffe3c9 28%, #ffd0ea 58%, #ffe8a7 100%);
+  background-size: 180% 180%;
+  color: #5a1e47;
+  border-color: #ff4f9a;
+  box-shadow: 0 0 0 4px #fffaf8, 0 0 30px rgba(255, 79, 154, 0.62), 0 0 62px rgba(255, 192, 84, 0.55);
+  animation: holidayPop 0.32s ease, weddingGlow 4s ease-in-out infinite;
+}
+.holiday-box.celebration-theme .holiday-date-chip {
+  background: linear-gradient(90deg, #ff4f9a 0%, #ff9f43 52%, #ffd166 100%);
+  box-shadow: 0 3px 10px rgba(255, 79, 154, 0.45);
+}
+.holiday-box.celebration-theme .holiday-title {
+  color: #c11963;
+  text-shadow: 0 2px 0 #fff, 0 0 18px rgba(255, 192, 84, 0.78);
+  font-size: 2.65rem;
+  letter-spacing: 0.4px;
+}
+.holiday-box.celebration-theme .holiday-message {
+  font-size: 1.08rem;
+  line-height: 1.7;
+  background: rgba(255, 255, 255, 0.64);
+  border: 1.5px dashed rgba(193, 25, 99, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.holiday-box.celebration-theme .holiday-close {
+  border-color: #c11963;
+  background: #c11963;
+}
+.holiday-box.celebration-theme .holiday-close:hover {
+  background: #ff4f9a;
+  color: #fff;
+}
+@keyframes weddingGlow {
+  0%, 100% { box-shadow: 0 0 0 4px #fffaf8, 0 0 30px rgba(255, 79, 154, 0.56), 0 0 62px rgba(255, 192, 84, 0.48); }
+  50% { box-shadow: 0 0 0 4px #fffaf8, 0 0 42px rgba(255, 79, 154, 0.72), 0 0 80px rgba(255, 192, 84, 0.64); }
+}
+@keyframes holidayPop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ── Encouragement popup ── */
+.encouragement-overlay { display:none; position:fixed; inset:0; background:rgba(22,10,54,0.58); z-index:125; align-items:center; justify-content:center; }
+.encouragement-overlay.show { display:flex; }
+.encouragement-box {
+  max-width: 560px;
+  width: 92%;
+  background: linear-gradient(145deg, #fff8e8 0%, #ffecd8 40%, #ffe0ef 100%);
+  color: #3e1f2f;
+  border: 3px solid #cc6d8f;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px #fff9f0, 0 10px 36px rgba(132, 58, 89, 0.28);
+  padding: 26px 24px 22px;
+  text-align: center;
+  animation: holidayPop 0.3s ease;
+}
+.encouragement-chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #cc6d8f 0%, #e79e62 100%);
+  color: #fff;
+  font-size: 0.82rem;
+  margin-bottom: 12px;
+}
+.encouragement-title {
+  font-family: 'Caveat', cursive;
+  font-size: 2rem;
+  margin-bottom: 8px;
+  color: #8a2f52;
+}
+.encouragement-message {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  margin-bottom: 18px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1.5px dashed rgba(138, 47, 82, 0.4);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.encouragement-close {
+  border: 2px solid #8a2f52;
+  background: #8a2f52;
+  color: #fff;
+  padding: 9px 18px;
+  border-radius: 7px;
+  font-family: 'Caveat', cursive;
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.encouragement-close:hover { background: #cc6d8f; }
+
+/* ── Toast ── */
+.toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--border); color:#fff; padding:12px 24px; border-radius:40px; font-family:'Caveat',cursive; font-size:1.1rem; transition:transform 0.3s ease; z-index:200; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* ── Confetti ── */
+.confetti-piece { position:fixed; width:8px; height:8px; border-radius:2px; pointer-events:none; z-index:300; animation:confettiFall linear forwards; }
+@keyframes confettiFall { 0% { transform:translateY(-20px) rotate(0deg); opacity:1; } 100% { transform:translateY(100vh) rotate(720deg); opacity:0; } }
+
+@media (max-width:500px) {
+  header h1 { font-size:2rem; }
+  .card { padding:20px 16px; }
+  .photo-frame { max-width:240px; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="bg-emoji" style="top:8px;left:4%;opacity:0.22;animation-duration:5s;animation-delay:0s">✨</span>
+  <span class="bg-emoji" style="top:14px;left:12%;opacity:0.2;animation-duration:6.5s;animation-delay:1s">🚀</span>
+  <span class="bg-emoji" style="top:5px;left:22%;opacity:0.18;animation-duration:4.8s;animation-delay:2s">💻</span>
+  <span class="bg-emoji" style="top:34px;left:30%;opacity:0.2;animation-duration:6.2s;animation-delay:1.4s">🧠</span>
+  <span class="bg-emoji" style="top:38px;left:68%;opacity:0.2;animation-duration:5.4s;animation-delay:0.6s">⚙️</span>
+  <span class="bg-emoji" style="top:18px;left:75%;opacity:0.2;animation-duration:5.5s;animation-delay:0.5s">📓</span>
+  <span class="bg-emoji" style="top:44px;left:80%;opacity:0.18;animation-duration:6.8s;animation-delay:2.2s">🧮</span>
+  <span class="bg-emoji" style="top:40px;left:18%;opacity:0.2;animation-duration:5.9s;animation-delay:1.8s">📊</span>
+  <span class="bg-emoji" style="top:46px;left:56%;opacity:0.18;animation-duration:7.1s;animation-delay:2.6s">🧩</span>
+  <span class="bg-emoji" style="top:6px;left:84%;opacity:0.22;animation-duration:7s;animation-delay:1.5s">🌟</span>
+  <span class="bg-emoji" style="top:20px;left:93%;opacity:0.18;animation-duration:4.5s;animation-delay:0.8s">🔥</span>
+  <button class="dark-toggle" id="darkToggle">🌙 Dark</button>
+  <div class="header-inner">
+    <img src="images/logo.png" alt="logo" class="header-logo">
+    <div>
+      <h1>📓 Bootcamp at GONG</h1>
+      <p>Riki &amp; Tehila · Today's effort builds tomorrow's career</p>
+    </div>
+    <img src="images/logo.png" alt="logo" class="header-logo" style="animation-delay:1.2s">
+  </div>
+</header>
+
+<div class="quote-bar" id="quoteBar">💡 Loading quote...</div>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total entries</div></div>
+    <div class="stat-card"><div class="stat-num" id="statRiki">0</div><div class="stat-label">Riki</div></div>
+    <div class="stat-card"><div class="stat-num" id="statTehila">0</div><div class="stat-label">Tehila</div></div>
+    <div class="stat-card"><div class="stat-num" id="statRemember">0%</div><div class="stat-label">Remembered 💛</div></div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="card">
+    <div class="calendar-header">
+      <button class="cal-nav" id="calPrev">◀</button>
+      <div class="calendar-title" id="calTitle"></div>
+      <button class="cal-nav" id="calNext">▶</button>
+    </div>
+    <div class="calendar-grid" id="calGrid"></div>
+  </div>
+
+  <!-- Photo of the day -->
+  <div class="photo-of-day">
+    <span class="photo-label">📸 photo of the day</span><br>
+    <div class="photo-frame" id="photoFrame">
+      <div class="tape"></div>
+      <img id="dailyPhoto" src="" alt="photo of the day">
+      <div class="photo-caption" id="photoCaption"></div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-title">✏️ Today's entry</div>
+    <div class="user-toggle">
+      <button type="button" class="user-btn active" data-user="Riki">👩 Riki</button>
+      <button type="button" class="user-btn" data-user="Tehila">👩 Tehila</button>
+    </div>
+    <form id="journalForm">
+      <input type="hidden" id="selectedUser" value="Riki">
+      <input type="hidden" id="selectedEmoji" value="">
+      <div class="form-group">
+        <label class="form-label" for="entryDate">📅 Date</label>
+        <select id="entryDate"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="entryText">💬 What I did today</label>
+        <textarea id="entryText" placeholder="Algorithms, data structures, APIs, bugs, Zooms, meetings..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🌡️ How was the day?</label>
+        <div class="emoji-row">
+          <button type="button" class="emoji-btn" data-emoji="🚀">🚀</button>
+          <button type="button" class="emoji-btn" data-emoji="💻">💻</button>
+          <button type="button" class="emoji-btn" data-emoji="😊">😊</button>
+          <button type="button" class="emoji-btn" data-emoji="📈">📈</button>
+          <button type="button" class="emoji-btn" data-emoji="😴">😴</button>
+          <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+          <button type="button" class="emoji-btn" data-emoji="😤">😤</button>
+          <button type="button" class="emoji-btn" data-emoji="🥳">🥳</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="check-wrap">
+          <input type="checkbox" id="remember">
+          <label for="remember">💛 Did you remember Zehavi, Ruth, and Elisheva today?</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="nosbacherMood">🎢 How was today with Nosbacher?</label>
+        <div class="mood-scale">
+          <div class="mood-scale-top">
+            <span>Very stressful</span>
+            <div class="mood-scale-value" id="nosbacherMoodLabel">😐 50%</div>
+            <span>Very positive</span>
+          </div>
+          <input type="range" id="nosbacherMood" class="mood-slider" min="0" max="100" step="1" value="50">
+          <div class="mood-emoji-row" aria-hidden="true">
+            <span>😣</span><span>😕</span><span>😐</span><span>🙂</span><span>😄</span>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Send it ✉️</button>
+    </form>
+  </div>
+
+  <!-- Entries -->
+  <div class="entries-header">
+    <div class="entries-title">🗂️ Previous entries</div>
+    <button class="export-btn" id="exportPdf">📄 Export PDF</button>
+  </div>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="🔍 Search entries...">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="Riki">👩 Riki</button>
+    <button class="filter-btn" data-filter="Tehila">👩 Tehila</button>
+  </div>
+  <div id="entriesList"></div>
+
+</div>
+
+<!-- Warning modal -->
+<div class="modal-overlay" id="warnModal">
+  <div class="modal-box">
+    <div class="modal-emoji">🚨</div>
+    <h3>Heads up before you submit</h3>
+    <p>You are about to submit without marking <strong>Zehavi, Ruth, and Elisheva</strong>. 💛<br>Do you want to continue anyway?</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modalCancel">← Back</button>
+      <button class="modal-confirm" id="modalConfirm">Send anyway 📤</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="holiday-overlay" id="holidayOverlay">
+  <div class="holiday-box" id="holidayBox">
+    <div class="holiday-date-chip" id="holidayDateChip">Bootcamp Break • 2 Aug - 15 Aug</div>
+    <div class="holiday-title" id="holidayTitle">🌴 Bootcamp Vacation Time</div>
+    <p class="holiday-message" id="holidayMessage"></p>
+    <button class="holiday-close" id="holidayClose">Awesome ✨</button>
+  </div>
+</div>
+
+<div class="encouragement-overlay" id="encouragementOverlay">
+  <div class="encouragement-box" id="encouragementBox">
+    <div class="encouragement-chip" id="encouragementChip">Encouragement moment</div>
+    <div class="encouragement-title" id="encouragementTitle">💛 Keep Going</div>
+    <p class="encouragement-message" id="encouragementMessage"></p>
+    <button class="encouragement-close" id="encouragementClose">Thank you ✨</button>
+  </div>
+</div>
+
+<script>
+const IMAGES = [
+  "images/0E5A6746.JPG",
+  "images/0E5A6820.JPG",
+  "images/0E5A6876.JPG",
+  "images/0E5A9499.JPG",
+  "images/0E5A9525.JPG",
+  "images/0E5A9580.JPG",
+  "images/0E5A9595.JPG",
+  "images/0E5A9937.JPG",
+  "images/0E5A9957.JPG",
+  "images/0E5A9981.JPG",
+  "images/AH_1963.jpg",
+  "images/G1265111.JPG",
+  "images/G1355932.JPG",
+  "images/GOPR5125.JPG",
+  "images/GOPR5134.JPG",
+  "images/GOPR5174.JPG",
+  "images/GOPR5181.JPG",
+  "images/GOPR5197.JPG",
+  "images/GOPR5685.JPG",
+  "images/GOPR5707.JPG",
+  "images/GOPR5739.JPG",
+  "images/GOPR5743.JPG",
+  "images/GOPR5746.JPG",
+  "images/GOPR5760.JPG",
+  "images/GOPR5763.JPG",
+  "images/GOPR5769.JPG",
+  "images/GOPR5772.JPG",
+  "images/GOPR5776.JPG",
+  "images/GOPR5779.JPG",
+  "images/GOPR5808.JPG",
+  "images/GOPR5832.JPG",
+  "images/GOPR5862.JPG",
+  "images/GOPR5895.JPG",
+  "images/GOPR5995.JPG",
+  "images/GOPR6037.JPG",
+  "images/GOPR6050.JPG",
+  "images/GOPR6107.JPG",
+  "images/GOPR6163.JPG",
+  "images/GOPR6166.JPG",
+  "images/GOPR6174.JPG",
+  "images/GOPR6179.JPG",
+  "images/GOPR6272.JPG",
+  "images/GOPR6280.JPG",
+  "images/GOPR6325.JPG",
+  "images/GOPR6329.JPG",
+  "images/GOPR9776.JPG",
+  "images/IMG_0010.JPG",
+  "images/IMG_0011.JPG",
+  "images/IMG_0046.JPG",
+  "images/IMG_0049.JPG",
+  "images/IMG_0056.JPG",
+  "images/IMG_0063.JPG",
+  "images/IMG_0067.JPG",
+  "images/IMG_0080.JPG",
+  "images/IMG_0088.JPG",
+  "images/IMG_0102.JPG",
+  "images/IMG_0112.JPG",
+  "images/IMG_0122.JPG",
+  "images/IMG_0164.JPG",
+  "images/IMG_0190.JPG",
+  "images/IMG_0201.JPG",
+  "images/IMG_0241.JPG",
+  "images/IMG_0287.JPG",
+  "images/IMG_0321.JPG",
+  "images/IMG_0367.JPG",
+  "images/IMG_0444.JPG",
+  "images/IMG_0522.JPG",
+  "images/IMG_0559.JPG",
+  "images/IMG_2571.JPG",
+  "images/IMG_3134 (1).JPG",
+  "images/IMG_3349.JPG",
+  "images/IMG_3395.JPG",
+  "images/IMG_3422.JPG",
+  "images/IMG_3454.JPG",
+  "images/IMG_3457.JPG",
+  "images/IMG_3465.JPG",
+  "images/IMG_3472.JPG",
+  "images/IMG_3478.JPG",
+  "images/IMG_3562.JPG",
+  "images/IMG_3919.JPG",
+  "images/IMG_4808.JPG",
+  "images/IMG_4812.JPG",
+  "images/IMG_4819.JPG",
+  "images/IMG_4834.JPG",
+  "images/IMG_4845.JPG",
+  "images/IMG_4860.JPG",
+  "images/IMG_4861.JPG",
+  "images/IMG_5389.JPG",
+  "images/IMG_5395.JPG",
+  "images/IMG_5495.JPG",
+  "images/IMG_5562.JPG",
+  "images/IMG_5588.JPG",
+  "images/IMG_5593.JPG",
+  "images/IMG_5885.JPG",
+  "images/IMG_5887.JPG",
+  "images/IMG_5896.JPG",
+  "images/IMG_6516.JPG",
+  "images/IMG_7279.JPG",
+  "images/IMG_7295.JPG",
+  "images/IMG_7297.JPG",
+  "images/IMG_7307.JPG",
+  "images/IMG_7314.JPG",
+  "images/IMG_7315.JPG",
+  "images/IMG_7384.JPG",
+  "images/IMG_8609.JPG",
+  "images/IMG_8619.JPG",
+  "images/אלי-620.jpg"
+];
+
+const QUOTES = [
+  "💡 Every expert was once a beginner.",
+  "🚀 Build things. Break things. Learn things.",
+  "💻 Code is poetry written for machines.",
+  "🔥 Progress, not perfection.",
+  "🌟 One commit at a time.",
+  "📈 Small steps lead to big leaps.",
+  "🎯 Stay focused, stay curious.",
+  "💛 Grateful for every bug that taught you something.",
+  "✨ You're building something real. Keep going!",
+  "🎉 Today's effort is tomorrow's result."
+];
+
+const NOSBACHER_POINTS = [
+  { value: 0, emoji: '😣', text: 'Very stressful' },
+  { value: 25, emoji: '😕', text: 'Tough' },
+  { value: 50, emoji: '😐', text: 'Balanced' },
+  { value: 75, emoji: '🙂', text: 'Good' },
+  { value: 100, emoji: '😄', text: 'Excellent' }
+];
+
+function getNosbacherPoint(percent) {
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  for (let i = 0; i < NOSBACHER_POINTS.length - 1; i++) {
+    const left = NOSBACHER_POINTS[i];
+    const right = NOSBACHER_POINTS[i + 1];
+    if (p >= left.value && p <= right.value) {
+      const midpoint = (left.value + right.value) / 2;
+      return p < midpoint ? left : right;
+    }
+  }
+  return NOSBACHER_POINTS[NOSBACHER_POINTS.length - 1];
+}
+
+function getNosbacherEmoji(percent) {
+  return getNosbacherPoint(percent).emoji;
+}
+
+function getNosbacherText(percent) {
+  return getNosbacherPoint(percent).text;
+}
+
+const HOLIDAY_MESSAGES = [
+  'This is bootcamp vacation. Let\'s go travel with Zehavi, Ruth, and Elisheva! ✨',
+  'Make the most of these days. It is vacation time!! 🌈',
+  'No daily update needed now. Recharge and enjoy the break! 🌴'
+];
+
+const ENCOURAGEMENT_MESSAGES = [
+  "Today's effort is tomorrow's career.",
+  "Even if you don't get accepted yet, you sharpened real skills.",
+  "What did you improve in yourself so far? Name it and own it.",
+  "Think to yourself why this journey has already been worth it.",
+  "Did you make new friends today? That's part of growth too.",
+  "You invested in what is right for you. Now let the results unfold.",
+  "You did your part. What's left is to see what comes out of it.",
+  "This work will be worth it whether through a job offer or stronger confidence.",
+  "Every challenge completed now becomes proof that you can handle the next level.",
+  "יגעת ומצאת תאמין"
+];
+
+const SPECIAL_DAY_POPUPS = {
+  '06-22': {
+    theme: 'wedding',
+    chip: 'Bootcamp Starts • 22 Jun',
+    title: '🚀 Let\'s Go!',
+    message: 'Wishing you lots of success 🤗❤️\nWith love, Zehavi, Ruth & Elisheva'
+  },
+  '08-02': {
+    theme: 'holiday',
+    chip: 'Break Starts Today • 2 Aug',
+    title: '🎉 Vacation Begins Now',
+    message: 'It starts today! Take a deep breath, celebrate this moment, and enjoy every second of your well-earned bootcamp break. 🌴✨'
+  },
+  '08-16': {
+    theme: 'holiday',
+    chip: 'Welcome Back • 16 Aug',
+    title: '🚀 Back To Bootcamp',
+    message: 'Today we return with fresh energy. New chapter, sharp focus, and full power until the finish line. Let\'s make this comeback amazing! 💪💻'
+  },
+  '09-02': {
+    theme: 'celebration',
+    chip: 'Wedding Day • 2 Sep',
+    title: '💍 Chani\'s Wedding Day',
+    message: 'Today is Chani\'s big day! Let\'s finish bootcamp tasks early, wrap everything beautifully, and get ready for a magical wedding celebration tonight. 👰✨🎊'
+  }
+};
+
+// ── Dark mode ──
+const darkToggle = document.getElementById('darkToggle');
+if (localStorage.getItem('darkMode') === '1') { document.body.classList.add('dark'); darkToggle.textContent = '☀️ Light'; }
+darkToggle.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  const on = document.body.classList.contains('dark');
+  darkToggle.textContent = on ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('darkMode', on ? '1' : '0');
+});
+
+// ── Daily quote ──
+function formatLocalDate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const todayKey = formatLocalDate(new Date());
+const qIdx = parseInt(todayKey.replace(/-/g,'')) % QUOTES.length;
+document.getElementById('quoteBar').textContent = QUOTES[qIdx];
+
+function isHolidayRange(dateObj) {
+  const y = dateObj.getFullYear();
+  const start = new Date(y, 7, 2);
+  const end = new Date(y, 7, 15, 23, 59, 59, 999);
+  return dateObj >= start && dateObj <= end;
+}
+
+function parseDateInput(dateStr) {
+  if (!dateStr) return new Date();
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+}
+
+function isDateWithExistingPopup(dateObj) {
+  const monthDay = `${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+  return Boolean(SPECIAL_DAY_POPUPS[monthDay]) || isHolidayRange(dateObj);
+}
+
+function maybeShowHolidayPopup(dateStr, forceShow = false) {
+  const selected = parseDateInput(dateStr);
+  const dayKey = dateStr || formatLocalDate(selected);
+  const monthDayKey = dayKey.slice(5);
+  const specialPopup = SPECIAL_DAY_POPUPS[monthDayKey];
+
+  if (!specialPopup && !isHolidayRange(selected)) return;
+
+  const holidayBox = document.getElementById('holidayBox');
+  const chipEl = document.getElementById('holidayDateChip');
+  const titleEl = document.getElementById('holidayTitle');
+  const messageEl = document.getElementById('holidayMessage');
+
+  if (specialPopup) {
+    holidayBox.classList.toggle('wedding-theme', specialPopup.theme === 'wedding');
+    holidayBox.classList.toggle('celebration-theme', specialPopup.theme === 'celebration');
+    chipEl.textContent = specialPopup.chip;
+    titleEl.textContent = specialPopup.title;
+    messageEl.textContent = specialPopup.message;
+  } else {
+    holidayBox.classList.remove('wedding-theme');
+    holidayBox.classList.remove('celebration-theme');
+    chipEl.textContent = 'Bootcamp Break • 2 Aug - 15 Aug';
+    titleEl.textContent = '🌴 Bootcamp Vacation Time';
+    const idx = parseInt(dayKey.replace(/-/g, ''), 10) % HOLIDAY_MESSAGES.length;
+    messageEl.textContent = HOLIDAY_MESSAGES[idx];
+  }
+
+  document.getElementById('holidayOverlay').classList.add('show');
+}
+
+// ── Photo ──
+function setPhoto(dateStr) {
+  const idx = parseInt(dateStr.replace(/-/g,'')) % IMAGES.length;
+  const img = document.getElementById('dailyPhoto');
+  const frame = document.getElementById('photoFrame');
+  img.classList.add('swapping');
+  setTimeout(() => {
+    img.src = IMAGES[idx];
+    document.getElementById('photoCaption').textContent = dateStr;
+    img.classList.remove('swapping');
+    frame.classList.remove('wobble-anim');
+    void frame.offsetWidth;
+    frame.classList.add('wobble-anim');
+  }, 400);
+}
+
+function addDays(dateObj, days) {
+  const d = new Date(dateObj);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function getEncouragementSchedule(startDate, endDate) {
+  const cacheKey = `encouragementSchedule:v1:${formatLocalDate(startDate)}:${formatLocalDate(endDate)}`;
+  const fromCache = localStorage.getItem(cacheKey);
+  if (fromCache) {
+    try {
+      return JSON.parse(fromCache);
+    } catch (err) {
+      localStorage.removeItem(cacheKey);
+    }
+  }
+
+  // Every 10 days, consistent schedule.
+  const jump = 10;
+  const plannedDays = [];
+  let cursor = addDays(new Date(startDate), -jump);  // Start 10 days before to sync schedule
+
+  while (cursor <= endDate) {
+    let candidate = addDays(cursor, jump);
+
+    while (candidate <= endDate && isDateWithExistingPopup(candidate)) {
+      candidate = addDays(candidate, 1);
+    }
+
+    if (candidate > endDate) break;
+    plannedDays.push(formatLocalDate(candidate));
+    cursor = candidate;
+  }
+
+  localStorage.setItem(cacheKey, JSON.stringify(plannedDays));
+  return plannedDays;
+}
+
+function getRandomEncouragementMessage() {
+  const usedKey = 'encouragementMessagesUsed';
+  let used = JSON.parse(localStorage.getItem(usedKey) || '[]');
+  
+  // If all messages have been shown, reset the used list
+  if (used.length >= ENCOURAGEMENT_MESSAGES.length) {
+    used = [];
+  }
+  
+  // Find a message that hasn't been shown yet
+  let availableIndices = [];
+  for (let i = 0; i < ENCOURAGEMENT_MESSAGES.length; i++) {
+    if (!used.includes(i)) {
+      availableIndices.push(i);
+    }
+  }
+  
+  // Pick a random one from available
+  const randomIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+  used.push(randomIdx);
+  localStorage.setItem(usedKey, JSON.stringify(used));
+  
+  return ENCOURAGEMENT_MESSAGES[randomIdx];
+}
+
+function maybeShowEncouragementPopup(dateStr, forceShow = false) {
+  const selectedDate = parseDateInput(dateStr);
+  const dayKey = dateStr || formatLocalDate(selectedDate);
+  if (isDateWithExistingPopup(selectedDate)) return;
+
+  const plannedDays = getEncouragementSchedule(start, end);
+  if (!plannedDays.includes(dayKey)) return;
+
+  const message = getRandomEncouragementMessage();
+
+  document.getElementById('encouragementMessage').textContent = message;
+  document.getElementById('encouragementChip').textContent = `Encouragement • ${dayKey}`;
+  document.getElementById('encouragementOverlay').classList.add('show');
+}
+
+// ── Date select ──
+const dateSelect = document.getElementById('entryDate');
+const today = new Date();
+const start = new Date(today.getFullYear(), 5, 22);  // Bootcamp starts June 22
+const end = new Date(today.getFullYear(), 11, 31); // End on Dec 31st
+// Clear all encouragement schedule caches to force regeneration with new logic
+Object.keys(localStorage).forEach(key => {
+  if (key.startsWith('encouragementSchedule')) {
+    localStorage.removeItem(key);
+  }
+});
+for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+  const opt = document.createElement('option');
+  opt.value = formatLocalDate(d);
+  opt.textContent = d.toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+  if (opt.value === formatLocalDate(today)) opt.selected = true;  // Pre-select today
+  dateSelect.appendChild(opt);
+}
+setPhoto(dateSelect.value);
+dateSelect.addEventListener('change', () => {
+  setPhoto(dateSelect.value);
+  maybeShowHolidayPopup(dateSelect.value, true);
+  maybeShowEncouragementPopup(dateSelect.value, true);
+});
+
+// ── Calendar ──
+let calDate = new Date();
+function renderCalendar() {
+  const entries = getEntries();
+  const entryDates = new Set(entries.map(e => e.date));
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  document.getElementById('calTitle').textContent =
+    new Date(y, m, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    .map(d => `<div class="cal-day-name">${d}</div>`).join('');
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m+1, 0).getDate();
+  const todayStr = todayKey;
+  for (let i = 0; i < first; i++) grid.insertAdjacentHTML('beforeend','<div class="cal-day empty"></div>');
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasEntry = entryDates.has(ds);
+    const isToday = ds === todayStr;
+    grid.insertAdjacentHTML('beforeend',
+      `<div class="cal-day ${hasEntry?'has-entry':''} ${isToday?'today':''}"
+        ${hasEntry?`onclick="scrollToDate('${ds}')"`:''}
+        title="${hasEntry?'Has entry':''}">${d}</div>`);
+  }
+}
+document.getElementById('calPrev').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+
+function scrollToDate(ds) {
+  activeFilter = 'all';
+  searchInput.value = ds;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  renderEntries();
+  document.getElementById('entriesList').scrollIntoView({ behavior:'smooth' });
+}
+
+// ── User toggle ──
+document.querySelectorAll('.user-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.user-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('selectedUser').value = btn.dataset.user;
+  });
+});
+
+// ── Emoji ──
+document.querySelectorAll('.emoji-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById('selectedEmoji').value = btn.dataset.emoji;
+  });
+});
+
+const nosbacherMoodInput = document.getElementById('nosbacherMood');
+const nosbacherMoodLabel = document.getElementById('nosbacherMoodLabel');
+function updateNosbacherMoodLabel() {
+  const p = Number(nosbacherMoodInput.value);
+  const emoji = getNosbacherEmoji(p);
+  nosbacherMoodLabel.textContent = `${emoji} ${p}%`;
+  nosbacherMoodInput.title = getNosbacherText(p);
+}
+nosbacherMoodInput.addEventListener('input', updateNosbacherMoodLabel);
+updateNosbacherMoodLabel();
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ── Confetti ──
+function launchConfetti() {
+  const colors = ['#6f3dff','#9e7bff','#c4b0ff','#2b1d59','#ffffff','#e9ddff'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${0.8+Math.random()*1.4}s;animation-delay:${Math.random()*0.5}s;
+      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+}
+
+// ── LocalStorage helpers ──
+const getEntries = () => JSON.parse(localStorage.getItem('gongJournalEntries') || '[]');
+const saveEntries = e => localStorage.setItem('gongJournalEntries', JSON.stringify(e));
+
+// ── Stats ──
+function renderStats() {
+  const entries = getEntries();
+  const riki = entries.filter(e => e.user === 'Riki').length;
+  const tehila = entries.filter(e => e.user === 'Tehila').length;
+  const rem = entries.filter(e => e.remember).length;
+  document.getElementById('statTotal').textContent = entries.length;
+  document.getElementById('statRiki').textContent = riki;
+  document.getElementById('statTehila').textContent = tehila;
+  document.getElementById('statRemember').textContent = entries.length ? Math.round(rem/entries.length*100)+'%' : '0%';
+}
+
+// ── Search & filter ──
+const searchInput = document.getElementById('searchInput');
+let activeFilter = 'all';
+searchInput.addEventListener('input', renderEntries);
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderEntries();
+  });
+});
+
+// ── Render entries ──
+function renderEntries() {
+  let entries = getEntries();
+  const q = searchInput.value.toLowerCase();
+  if (activeFilter !== 'all') entries = entries.filter(e => e.user === activeFilter);
+  if (q) entries = entries.filter(e => e.text.toLowerCase().includes(q) || e.date.includes(q) || e.user.toLowerCase().includes(q));
+  const list = document.getElementById('entriesList');
+  if (!entries.length) { list.innerHTML = '<div class="no-entries">Nothing here... try a different filter 🙃</div>'; return; }
+  list.innerHTML = entries.slice().reverse().map((e, i) => `
+    <div class="entry-card">
+      <button class="delete-btn" onclick="deleteEntry('${e.date}','${e.user}')" title="Delete">✕</button>
+      <div class="entry-top">
+        <span class="entry-user">${e.user}</span>
+        <span class="entry-mood">${e.emoji || ''}</span>
+        <span class="entry-date">${e.date}</span>
+      </div>
+      <div class="entry-text">${e.text || '<em style="opacity:0.4">no text</em>'}</div>
+      <div class="entry-remember ${e.remember?'':'no'}">
+        ${e.remember ? '💛 Remembered Zehavi, Ruth, and Elisheva' : '○ Did not mark Zehavi, Ruth, and Elisheva'}
+      </div>
+      <div class="entry-remember" style="color:var(--text); opacity:0.85; margin-top:3px;">
+        🎢 With Nosbacher: ${getNosbacherEmoji(Number.isFinite(e.nosbacherMood) ? e.nosbacherMood : 50)} ${Number.isFinite(e.nosbacherMood) ? e.nosbacherMood : 50}%
+      </div>
+    </div>`).join('');
+}
+
+function deleteEntry(date, user) {
+  if (!confirm('Delete this entry?')) return;
+  const entries = getEntries().filter(e => !(e.date === date && e.user === user));
+  saveEntries(entries);
+  renderEntries(); renderStats(); renderCalendar();
+  showToast('🗑️ Entry deleted');
+}
+
+// ── PDF Export ──
+document.getElementById('exportPdf').addEventListener('click', () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const entries = getEntries();
+
+  if (!entries.length) {
+    showToast('No entries to export yet.');
+    return;
+  }
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 12;
+  const contentWidth = pageWidth - marginX * 2;
+
+  function drawPageFrame() {
+    doc.setFillColor(248, 245, 255);
+    doc.rect(0, 0, pageWidth, pageHeight, 'F');
+
+    doc.setFillColor(111, 61, 255);
+    doc.roundedRect(marginX, 10, contentWidth, 24, 3, 3, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('Bootcamp at GONG - Journal Export', marginX + 6, 20);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text(`Exported: ${new Date().toLocaleDateString()}`, marginX + 6, 27);
+    doc.setTextColor(36, 26, 71);
+  }
+
+  drawPageFrame();
+  let y = 42;
+
+  entries.forEach((e, idx) => {
+    const nosbacherPercent = Number.isFinite(e.nosbacherMood) ? e.nosbacherMood : 50;
+    const bodyText = [
+      `What I did today: ${e.text || '(nothing written)'}`,
+      e.remember ? 'Remembered Zehavi, Ruth, and Elisheva: Yes' : 'Remembered Zehavi, Ruth, and Elisheva: No',
+      `With Nosbacher: ${getNosbacherEmoji(nosbacherPercent)} ${nosbacherPercent}%`
+    ].join('\n');
+
+    const wrapped = doc.splitTextToSize(bodyText, contentWidth - 14);
+    const cardHeight = 20 + wrapped.length * 4.6;
+
+    if (y + cardHeight > pageHeight - 12) {
+      doc.addPage();
+      drawPageFrame();
+      y = 42;
+    }
+
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(220, 210, 246);
+    doc.roundedRect(marginX, y, contentWidth, cardHeight, 3, 3, 'FD');
+
+    doc.setFillColor(237, 228, 255);
+    doc.roundedRect(marginX + 1.5, y + 1.5, contentWidth - 3, 8.5, 2, 2, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(43, 29, 89);
+    doc.text(`${e.user}   |   ${e.date} ${e.emoji || ''}`, marginX + 5, y + 7);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.4);
+    doc.setTextColor(51, 38, 89);
+    doc.text(wrapped, marginX + 5, y + 15);
+
+    y += cardHeight + 5;
+  });
+
+  doc.save('gong-bootcamp-journal.pdf');
+  showToast('📄 PDF exported!');
+});
+
+// ── Send ──
+let pendingEntry = null;
+function sendEntry(entry) {
+  const imgSrc = IMAGES[parseInt(entry.date.replace(/-/g,'')) % IMAGES.length];
+  const imgName = imgSrc.split('/').pop();
+  const subject = encodeURIComponent(`📓 Bootcamp at GONG · ${entry.user} · ${entry.date} ${entry.emoji||''}`);
+  const body = encodeURIComponent(
+`📓 Bootcamp at GONG - Project Journal
+${'─'.repeat(32)}
+
+👤  ${entry.user}
+📅  ${entry.date}
+${entry.emoji?`🌡️  Mood: ${entry.emoji}`:''}
+
+💬  What I did today:
+${entry.text || '(nothing written)'}
+
+💛  Remembered Zehavi, Ruth, and Elisheva?
+  ${entry.remember ? '✅ Yes!' : '❌ Not today'}
+
+🎢  How was today with Nosbacher?
+  ${entry.nosbacherMood}% ${getNosbacherEmoji(entry.nosbacherMood)}
+
+📸  Photo of the day: ${imgName}
+${'─'.repeat(32)}
+✏️  Sent from the GONG Bootcamp Journal`);
+  window.open(`https://mail.google.com/mail/?view=cm&to=thelovelyladies%40googlegroups.com&su=${subject}&body=${body}`,'_blank');
+  saveAndReset(entry);
+  showToast('📬 Opening Gmail...');
+}
+
+function saveAndReset(entry) {
+  const entries = getEntries();
+  entries.push(entry);
+  saveEntries(entries);
+  document.getElementById('entryText').value = '';
+  document.getElementById('remember').checked = false;
+  document.getElementById('nosbacherMood').value = '50';
+  updateNosbacherMoodLabel();
+  document.getElementById('selectedEmoji').value = '';
+  document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+  renderEntries(); renderStats(); renderCalendar();
+  document.getElementById('entriesList').scrollIntoView({ behavior:'smooth' });
+}
+
+// ── Modal ──
+document.getElementById('modalCancel').addEventListener('click', () => {
+  document.getElementById('warnModal').classList.remove('show'); pendingEntry = null;
+});
+document.getElementById('modalConfirm').addEventListener('click', () => {
+  document.getElementById('warnModal').classList.remove('show');
+  if (pendingEntry) sendEntry(pendingEntry); pendingEntry = null;
+});
+document.getElementById('holidayClose').addEventListener('click', () => {
+  document.getElementById('holidayOverlay').classList.remove('show');
+});
+document.getElementById('encouragementClose').addEventListener('click', () => {
+  document.getElementById('encouragementOverlay').classList.remove('show');
+});
+
+// ── Submit ──
+document.getElementById('journalForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const entry = {
+    user: document.getElementById('selectedUser').value,
+    date: document.getElementById('entryDate').value,
+    text: document.getElementById('entryText').value.trim(),
+    emoji: document.getElementById('selectedEmoji').value,
+    remember: document.getElementById('remember').checked,
+    nosbacherMood: Number(document.getElementById('nosbacherMood').value)
+  };
+  if (entry.remember) launchConfetti();
+  if (!entry.remember) { pendingEntry = entry; document.getElementById('warnModal').classList.add('show'); }
+  else sendEntry(entry);
+});
+
+// ── Init ──
+renderEntries(); renderStats(); renderCalendar();
+maybeShowHolidayPopup(dateSelect.value);
+maybeShowEncouragementPopup(dateSelect.value);
+</script>
+</body>
+</html>
+
